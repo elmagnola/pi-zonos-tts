@@ -3,20 +3,16 @@
 A native Pi extension that speaks agent responses through an existing local
 [ZONOS3-Mini](https://huggingface.co/Zyphra/ZONOS3-Mini) installation.
 
-It talks to a ZONOS3 HTTP server, optionally falls back to a ZONOS3 CLI
-launcher, and pipes the resulting WAV into a desktop audio player. No TTS
-engine, model, Python stack, or npm dependency is installed by the extension.
+A ZONOS3 HTTP server (optionally a ZONOS3 CLI launcher) pipes the audio into
+your audio system.
 
 ## Requirements
 
 - Pi 1.10+ (`pi` / `pi-bolt`).
-- A ZONOS3-Mini runtime you already run: an HTTP server (default
-  `http://127.0.0.1:1919`) and/or a CLI launcher. The extension never starts,
-  installs, or reconfigures either one.
-- An audio player that reads WAV from stdin. The default is `pw-play` on
-  PipeWire.
+- ZONOS3-Mini runtime
+- Audio system (`pw-play`) is default.
 
-## Install
+## Quickstart
 
 As a Pi package from git:
 
@@ -34,8 +30,7 @@ mkdir -p ~/.pi/agent/extensions
 cp -a pi-zonos3-tts ~/.pi/agent/extensions/
 ```
 
-Then create a configuration file. The built-in defaults start disabled, so the
-first `/tts on` (or any `/tts set`) writes a config and enables speech. To start
+Create a configuration file with `/tts on` (or any `/tts set`). To start
 from the fully documented example instead, copy it from the repo or package
 directory:
 
@@ -44,8 +39,8 @@ cp examples/settings.json ~/.pi/agent/pi-zonos3-tts.json
 chmod 600 ~/.pi/agent/pi-zonos3-tts.json
 ```
 
-If `PI_CODING_AGENT_DIR` is set, place `pi-zonos3-tts.json` in that directory
-instead. Restart Pi or run `/reload`, then:
+If `PI_CODING_AGENT_DIR` is set, place `pi-zonos3-tts.json` in that directory.
+Restart Pi or run `/reload`, then:
 
 ```text
 /tts status
@@ -68,6 +63,18 @@ instead. Restart Pi or run `/reload`, then:
 
   Or point `PI_ZONOS3_TTS_CLI` at it for a single session.
 
+## Daily use
+
+- **Toggle speech:** `ctrl+shift+y` while Pi is focused, `/tts toggle`,
+  `/tts on`, or `/tts off`.
+- **Stop current audio:** `/tts stop`.
+- **Check server/transport/voice/errors:** `/tts status`.
+- **Choose response behavior:** `/tts mode final-block` (or another mode).
+- **Choose speaker:** `/tts voice Sakura` or `/tts voice` for a selector.
+- **Change a Zonos option:** `/tts set zonos.speakingRate 18`.
+- **Change an HTTP-only option:** `/tts set http.request.temperature 0.8`.
+- **Change the shortcut:** `/tts hotkey ctrl+shift+y`, then `/reload`.
+
 ## Behavior
 
 - Uses the ZONOS3 HTTP server at `http://127.0.0.1:1919` when healthy, and
@@ -88,18 +95,6 @@ instead. Restart Pi or run `/reload`, then:
   short silence buffer to avoid clipped endings.
 - Interrupts stale synthesis/playback by default; queue, disable, new-run, and
   abort policies are configurable.
-
-## Daily use
-
-- **Toggle speech:** `ctrl+shift+y` while Pi is focused, `/tts toggle`,
-  `/tts on`, or `/tts off`.
-- **Stop current audio:** `/tts stop`.
-- **Check server/transport/voice/errors:** `/tts status`.
-- **Choose response behavior:** `/tts mode final-block` (or another mode).
-- **Choose speaker:** `/tts voice Sakura` or `/tts voice` for a selector.
-- **Change a Zonos option:** `/tts set zonos.speakingRate 18`.
-- **Change an HTTP-only option:** `/tts set http.request.temperature 0.8`.
-- **Change the shortcut:** `/tts hotkey ctrl+shift+y`, then `/reload`.
 
 Mode changes apply to the next agent run. Shortcut changes require `/reload`;
 other command changes apply immediately.
