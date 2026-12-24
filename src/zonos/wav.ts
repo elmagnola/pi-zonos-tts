@@ -27,11 +27,28 @@ export function prependSilence(wav: Buffer, milliseconds: number): Buffer {
   return padSilence(wav, milliseconds, true);
 }
 
-export function isSuspiciouslyShortWav(wav: Buffer, text: string): boolean {
+export function isSuspiciouslyShortWav(wav: Buffer, text: string, speakingRate: number | null = null): boolean {
   if (wav.length <= 44) return true;
   const seconds = (wav.length - 44) / 88200;
   const words = text.trim().split(/\s+/).filter(Boolean).length;
-  return seconds < Math.max(0.2, words * 0.12);
+  const secondsPerWord = speakingRate === null
+    ? 0.32
+    : Math.max(0.16, Math.min(0.5, 0.5 - 0.02 * speakingRate));
+  return seconds < Math.max(0.2, words * secondsPerWord);
+}
+
+// Zonos normally leaves a quiet tail before EOS; a loud final 40 ms means the
+// model stopped mid-phoneme. Assumes 16-bit mono 44.1 kHz WAV like padSilence.
+const ABRUPT_END_RMS = 0.05;
+export function hasAbruptEnd(wav: Buffer): boolean {
+  const windowBytes = Math.floor(44100 * 2 * 0.04);
+  if (wav.length < 44 + windowBytes) return false;
+  let sum = 0;
+  for (let offset = wav.length - windowBytes; offset < wav.length; offset += 2) {
+    const sample = wav.readInt16LE(offset);
+    sum += sample * sample;
+  }
+  return Math.sqrt(sum / (windowBytes / 2)) / 32768 > ABRUPT_END_RMS;
 }
 
 export function validateWav(wav: Buffer, maxFrames: number): Buffer {

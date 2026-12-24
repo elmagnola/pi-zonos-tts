@@ -1,5 +1,34 @@
 import type { PiZonosConfig } from "../config.ts";
 
+// Zonos3's high speaking-rate condition buckets (18+ utf-8 bytes/s) emit EOS
+// mid-word on short chunks; longer sentences stay reliable at 16, while 2-4
+// word chunks need 10 and single words need 8 to avoid collapses and filler.
+const SHORT_CHUNK_WORDS = 4;
+const SHORT_CHUNK_SPEAKING_RATE = 10;
+const ONE_WORD_SPEAKING_RATE = 8;
+
+export function guardedSpeakingRate(text: string, config: PiZonosConfig): number | null {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const ceiling = words <= 1
+    ? Math.min(config.zonos.maxSpeakingRate, ONE_WORD_SPEAKING_RATE)
+    : words <= SHORT_CHUNK_WORDS
+      ? Math.min(config.zonos.maxSpeakingRate, SHORT_CHUNK_SPEAKING_RATE)
+      : config.zonos.maxSpeakingRate;
+  if (config.zonos.speakingRate === null) return words <= SHORT_CHUNK_WORDS ? ceiling : null;
+  return Math.min(config.zonos.speakingRate, ceiling);
+}
+
+export function applySpeakingRateGuard(text: string, config: PiZonosConfig): { config: PiZonosConfig; warning: string | null } {
+  const rate = guardedSpeakingRate(text, config);
+  if (rate === config.zonos.speakingRate) return { config, warning: null };
+  const guarded = structuredClone(config);
+  guarded.zonos.speakingRate = rate;
+  const warning = config.zonos.speakingRate === null
+    ? `Short Zonos chunk used speaking rate ${rate} to avoid run-on audio`
+    : `Zonos speaking rate ${config.zonos.speakingRate} lowered to ${rate} to avoid clipped endings`;
+  return { config: guarded, warning };
+}
+
 export function buildHttpRequest(text: string, config: PiZonosConfig): Record<string, unknown> {
   const conditionValues: Record<string, number> = {};
   if (config.zonos.speakingRate !== null) conditionValues.speaking_rate = config.zonos.speakingRate;

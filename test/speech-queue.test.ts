@@ -125,6 +125,23 @@ test("trailing silence keeps the WAV header consistent and live enqueue bypasses
   queue.dispose();
 });
 
+test("played WAVs carry configurable leading silence pre-roll", async () => {
+  const { config, client, playback, queue } = harness(freshDefaultConfig());
+  config.enabled = true;
+  config.response.leadSilenceMs = 200;
+  config.response.tailSilenceMs = 0;
+  const played: Buffer[] = [];
+  client.synthesize = async () => result("ready");
+  playback.play = async (audio) => { played.push(audio); };
+  queue.speak("ready");
+  await waitFor(() => played.length === 1 && queue.snapshot.state === "idle");
+  const expected = 44100 * 2 * 0.2;
+  assert.equal(played[0].readUInt32LE(40), 88200 * 2 + expected);
+  assert.equal(played[0].subarray(44, 44 + expected).every((byte) => byte === 0), true);
+  assert.equal(playedText(played[0]), "ready");
+  queue.dispose();
+});
+
 test("short WAVs are retried and failing short headings merge into the next chunk", async () => {
   const { config, client, playback, queue } = harness(freshDefaultConfig());
   config.enabled = true;

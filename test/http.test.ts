@@ -5,6 +5,8 @@ import { once } from "node:events";
 import { freshDefaultConfig, type PiZonosConfig } from "../src/config.ts";
 import { ZonosClient } from "../src/zonos/client.ts";
 import { HttpZonosTransport, HttpError } from "../src/zonos/http.ts";
+import { applySpeakingRateGuard, guardedSpeakingRate } from "../src/zonos/options.ts";
+import { hasAbruptEnd, isSuspiciouslyShortWav } from "../src/zonos/wav.ts";
 
 function wav(): Buffer {
   const buffer = Buffer.alloc(46);
@@ -97,6 +99,59 @@ test("auto transport falls back after a post-health connection failure", async (
     target.instance.close();
     await once(target.instance, "close");
   }
+});
+
+test("speaking rate guard caps fast rates and lowers short chunks", () => {
+  const settings = freshDefaultConfig();
+  settings.zonos.speakingRate = 20;
+  assert.equal(guardedSpeakingRate("The quick brown fox jumps over the lazy dog.", settings), 16);
+  assert.equal(guardedSpeakingRate("Yes, that works.", settings), 10);
+  assert.equal(guardedSpeakingRate("Hello world.", settings), 10);
+  assert.equal(guardedSpeakingRate("Done.", settings), 8);
+  const guarded = applySpeakingRateGuard("Hello world.", settings);
+  assert.equal(guarded.config.zonos.speakingRate, 10);
+  assert.match(guarded.warning ?? "", /lowered to 10/);
+  assert.equal(settings.zonos.speakingRate, 20);
+
+  settings.zonos.speakingRate = 8;
+  assert.equal(applySpeakingRateGuard("Hello world.", settings).warning, null);
+  settings.zonos.speakingRate = null;
+  assert.equal(guardedSpeakingRate("A longer sentence with several words.", settings), null);
+  assert.equal(guardedSpeakingRate("Done.", settings), 8);
+  settings.zonos.maxSpeakingRate = 12;
+  settings.zonos.speakingRate = 20;
+  assert.equal(guardedSpeakingRate("A longer sentence with several words.", settings), 12);
+});
+
+test("client applies the speaking rate guard before HTTP synthesis", async () => {
+  let captured: Record<string, unknown> = {};
+  const target = await server((_request, response, body) => {
+    captured = JSON.parse(body) as Record<string, unknown>;
+    response.writeHead(200, { "Content-Type": "audio/wav" });
+    response.end(wav());
+  });
+  try {
+    const settings = config(target.baseUrl);
+    settings.transport = "http";
+    settings.zonos.speakingRate = 20;
+    const result = await new ZonosClient().synthesize("The quick brown fox jumps over the lazy dog.", settings, new AbortController().signal);
+    assert.deepEqual(captured.condition_values, { speaking_rate: 16, fmax: 16000 });
+    assert.match(result.warnings.join(" "), /lowered to 16/);
+  } finally {
+    target.instance.close();
+    await once(target.instance, "close");
+  }
+});
+
+test("short WAV guard scales with the effective speaking rate and detects hard cuts", () => {
+  const oneSecond = Buffer.alloc(44 + 88200);
+  assert.equal(isSuspiciouslyShortWav(oneSecond, "One two three four", 16), false);
+  assert.equal(isSuspiciouslyShortWav(oneSecond, "One two three four five six", 16), true);
+  assert.equal(isSuspiciouslyShortWav(Buffer.alloc(44 + 6174), "Done.", 8), true);
+  assert.equal(hasAbruptEnd(oneSecond), false);
+  const clipped = Buffer.from(oneSecond);
+  for (let offset = clipped.length - 3528; offset < clipped.length; offset += 2) clipped.writeInt16LE(12000, offset);
+  assert.equal(hasAbruptEnd(clipped), true);
 });
 
 test("auto transport is HTTP-only while cli.path is empty", async () => {

@@ -5,10 +5,10 @@ const FORBIDDEN_SEGMENTS = new Set(["__proto__", "constructor", "prototype"]);
 export const STATIC_PATHS = new Set([
   "enabled", "shortcut", "transport",
   "response.mode", "response.includeTruncated", "response.maxCharacters", "response.chunkCharacters", "response.overflow",
-  "response.closeSentences", "response.tailSilenceMs", "response.sectionPauseMs", "response.speakQuestions",
+  "response.closeSentences", "response.leadSilenceMs", "response.tailSilenceMs", "response.sectionPauseMs", "response.speakQuestions",
   "response.markdown.fencedCode", "response.markdown.inlineCode", "response.markdown.links", "response.markdown.images",
   "voice.speakerId", "voice.speakerMode", "voice.cliLanguage", "voice.cliName",
-  "zonos.language", "zonos.textNormalization", "zonos.maxFrames", "zonos.speakingRate", "zonos.loudness",
+  "zonos.language", "zonos.textNormalization", "zonos.maxFrames", "zonos.speakingRate", "zonos.maxSpeakingRate", "zonos.loudness",
   "zonos.fmax", "zonos.headroomDb", "zonos.silencePrefillFrames", "zonos.seed",
   "http.baseUrl", "http.tokenEnv", "http.healthTimeoutMs", "http.requestTimeoutMs",
   "cli.path", "cli.timeoutMs", "cli.args",

@@ -1,7 +1,8 @@
 import type { PiZonosConfig } from "./config.ts";
 import { WavPlayback } from "./playback.ts";
 import { prepareSpeech } from "./speech-text.ts";
-import { appendTrailingSilence, isSuspiciouslyShortWav, prependSilence } from "./zonos/wav.ts";
+import { appendTrailingSilence, hasAbruptEnd, isSuspiciouslyShortWav, prependSilence } from "./zonos/wav.ts";
+import { guardedSpeakingRate } from "./zonos/options.ts";
 import type { SynthesisResult } from "./zonos/types.ts";
 import { ZonosClient } from "./zonos/client.ts";
 import { isAbortError } from "./zonos/types.ts";
@@ -127,7 +128,7 @@ export class SpeechQueue {
     signal: AbortSignal,
     attempts: number,
   ): Promise<SynthesisResult & { tooShort: boolean }> {
-    let result!: SynthesisResult & { tooShort: boolean };
+    let best: (SynthesisResult & { tooShort: boolean }) | undefined;
     for (let attempt = 0; attempt < attempts; attempt += 1) {
       const attemptConfig = structuredClone(config);
       if (attempt > 0) {
@@ -135,11 +136,13 @@ export class SpeechQueue {
           ? null
           : ((config.zonos.seed ?? 7) + 1000) % 4294967296;
       }
-      result = { ...(await this.client.synthesize(text, attemptConfig, signal)), tooShort: false };
-      if (!isSuspiciouslyShortWav(result.wav, text)) return result;
-      result.tooShort = true;
+      const candidate = await this.client.synthesize(text, attemptConfig, signal);
+      const tooShort = isSuspiciouslyShortWav(candidate.wav, text, guardedSpeakingRate(text, attemptConfig))
+        || hasAbruptEnd(candidate.wav);
+      if (!best || candidate.wav.length > best.wav.length) best = { ...candidate, tooShort };
+      if (!tooShort) return { ...candidate, tooShort: false };
     }
-    return result;
+    return best!;
   }
 
   private setState(state: SpeechState): void {
@@ -198,7 +201,7 @@ export class SpeechQueue {
             await this.playback.play(
               prependSilence(
                 appendTrailingSilence(result.wav, job.config.response.tailSilenceMs + chunk.pauseAfterMs),
-                leadingPauseMs,
+                Math.max(leadingPauseMs, job.config.response.leadSilenceMs),
               ),
               job.config.playback,
               controller.signal,

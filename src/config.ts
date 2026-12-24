@@ -23,6 +23,7 @@ export interface ResponseConfig {
   chunkCharacters: number;
   overflow: "reject" | "truncate";
   closeSentences: boolean;
+  leadSilenceMs: number;
   tailSilenceMs: number;
   sectionPauseMs: number;
   speakQuestions: boolean;
@@ -41,6 +42,7 @@ export interface ZonosConfig {
   textNormalization: boolean;
   maxFrames: number;
   speakingRate: number | null;
+  maxSpeakingRate: number;
   loudness: number | null;
   fmax: number | null;
   headroomDb: number;
@@ -94,6 +96,7 @@ export const DEFAULT_CONFIG: PiZonosConfig = {
     chunkCharacters: 600,
     overflow: "reject",
     closeSentences: true,
+    leadSilenceMs: 200,
     tailSilenceMs: 250,
     sectionPauseMs: 400,
     speakQuestions: true,
@@ -112,6 +115,7 @@ export const DEFAULT_CONFIG: PiZonosConfig = {
     textNormalization: true,
     maxFrames: 1000,
     speakingRate: null,
+    maxSpeakingRate: 16,
     loudness: null,
     fmax: 16000,
     headroomDb: 3,
@@ -305,10 +309,10 @@ export function normalizeConfig(input: unknown): PiZonosConfig {
   const cli = object(raw.cli ?? defaults.cli, "cli");
   const playback = object(raw.playback ?? defaults.playback, "playback");
 
-  knownKeys(response, ["mode", "includeTruncated", "maxCharacters", "chunkCharacters", "overflow", "closeSentences", "tailSilenceMs", "sectionPauseMs", "speakQuestions", "markdown"], "response");
+  knownKeys(response, ["mode", "includeTruncated", "maxCharacters", "chunkCharacters", "overflow", "closeSentences", "leadSilenceMs", "tailSilenceMs", "sectionPauseMs", "speakQuestions", "markdown"], "response");
   knownKeys(markdown, ["fencedCode", "inlineCode", "links", "images"], "response.markdown");
   knownKeys(voice, ["speakerId", "speakerMode", "cliLanguage", "cliName"], "voice");
-  knownKeys(zonos, ["language", "textNormalization", "maxFrames", "speakingRate", "loudness", "fmax", "headroomDb", "silencePrefillFrames", "seed", "controls"], "zonos");
+  knownKeys(zonos, ["language", "textNormalization", "maxFrames", "speakingRate", "maxSpeakingRate", "loudness", "fmax", "headroomDb", "silencePrefillFrames", "seed", "controls"], "zonos");
   knownKeys(http, ["baseUrl", "tokenEnv", "healthTimeoutMs", "requestTimeoutMs", "request"], "http");
   knownKeys(cli, ["path", "timeoutMs", "args"], "cli");
   knownKeys(playback, ["command", "args", "onNewResponse", "onNewRun", "onDisable", "onAbort"], "playback");
@@ -330,6 +334,7 @@ export function normalizeConfig(input: unknown): PiZonosConfig {
       chunkCharacters,
       overflow: enumValue(response.overflow ?? defaults.response.overflow, "response.overflow", ["reject", "truncate"] as const),
       closeSentences: boolean(response.closeSentences ?? defaults.response.closeSentences, "response.closeSentences"),
+      leadSilenceMs: integer(response.leadSilenceMs ?? defaults.response.leadSilenceMs, "response.leadSilenceMs", 0, 1000),
       tailSilenceMs: integer(response.tailSilenceMs ?? defaults.response.tailSilenceMs, "response.tailSilenceMs", 0, 1000),
       sectionPauseMs: integer(response.sectionPauseMs ?? defaults.response.sectionPauseMs, "response.sectionPauseMs", 0, 2000),
       speakQuestions: boolean(response.speakQuestions ?? defaults.response.speakQuestions, "response.speakQuestions"),
@@ -352,6 +357,7 @@ export function normalizeConfig(input: unknown): PiZonosConfig {
       textNormalization: boolean(zonos.textNormalization ?? defaults.zonos.textNormalization, "zonos.textNormalization"),
       maxFrames: integer(zonos.maxFrames ?? defaults.zonos.maxFrames, "zonos.maxFrames", 1, 9000),
       speakingRate: nullableNumber(zonos.speakingRate === undefined ? defaults.zonos.speakingRate : zonos.speakingRate, "zonos.speakingRate", 0.1, 100),
+      maxSpeakingRate: number(zonos.maxSpeakingRate ?? defaults.zonos.maxSpeakingRate, "zonos.maxSpeakingRate", 0.1, 100),
       loudness: nullableNumber(zonos.loudness === undefined ? defaults.zonos.loudness : zonos.loudness, "zonos.loudness", -60, 0),
       fmax: nullableNumber(zonos.fmax === undefined ? defaults.zonos.fmax : zonos.fmax, "zonos.fmax", 1000, 48000),
       headroomDb: number(zonos.headroomDb ?? defaults.zonos.headroomDb, "zonos.headroomDb", 0, 24),

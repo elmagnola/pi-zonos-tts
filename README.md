@@ -91,8 +91,9 @@ Restart Pi or run `/reload`, then:
 - Speaks `ask_question` prompts aloud while the choices are on screen; options
   and answers stay silent.
 - Cleans markdown and symbol noise into speakable prose, pauses audibly between
-  headings and paragraphs, closes unpunctuated chunk tails, and pads WAVs with a
-  short silence buffer to avoid clipped endings.
+  headings and paragraphs, closes unpunctuated chunk tails, caps short-chunk
+  speaking rate and retries suspicious takes to avoid mid-word end-of-audio,
+  and pads WAVs with leading/trailing silence.
 - Interrupts stale synthesis/playback by default; queue, disable, new-run, and
   abort policies are configurable.
 
@@ -108,7 +109,7 @@ Runtime code needs no install: the automated tests and live synthesis use only
 Node built-ins and Pi-provided type imports.
 
 ```bash
-npm test                  # 38 focused unit/controller/transport tests
+npm test                  # 42 focused unit/controller/transport tests
 npm run test:live -- http # real synthesis against your server
 npm run test:live -- cli  # real synthesis through your launcher
 ```

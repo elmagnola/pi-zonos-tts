@@ -222,6 +222,7 @@ export class ExtensionController {
       `Transport: ${this.config.transport}; server ${healthy ? "healthy" : "unavailable"}; last ${snapshot.lastTransport ?? "none"}`,
       `Playback: ${snapshot.state}; active job ${snapshot.activeJob ?? "none"}; pending ${snapshot.pending}`,
       `Voice: ${this.config.voice.speakerId || "server default"} (${this.config.voice.speakerMode})`,
+      `Speaking rate: ${this.config.zonos.speakingRate ?? "default"} (safe cap ${this.config.zonos.maxSpeakingRate})`,
       `CLI voice: ${this.config.voice.cliLanguage}/${this.config.voice.cliName}`,
       this.config.cli.path ? undefined : "CLI fallback: not configured (cli.path is empty)",
       ...(this.config.transport === "http" ? [] : cliParityWarnings(this.config).map((warning) => `Warning: ${warning}`)),
