@@ -1,0 +1,60 @@
+{
+  "enabled": true,
+  "shortcut": "ctrl+shift+y",
+  "response": {
+    "mode": "final-block",
+    "includeTruncated": false,
+    "maxCharacters": 12000,
+    "chunkCharacters": 600,
+    "overflow": "reject",
+    "closeSentences": true,
+    "tailSilenceMs": 250,
+    "sectionPauseMs": 400,
+    "speakQuestions": true,
+    "markdown": {
+      "fencedCode": "skip",
+      "inlineCode": "speak",
+      "links": "label",
+      "images": "skip"
+    }
+  },
+  "transport": "auto",
+  "voice": {
+    "speakerId": "",
+    "speakerMode": "embedding",
+    "cliLanguage": "English",
+    "cliName": "Sakura_en-anime_F_1"
+  },
+  "zonos": {
+    "language": "en_us",
+    "textNormalization": true,
+    "maxFrames": 1000,
+    "speakingRate": null,
+    "loudness": null,
+    "fmax": 16000,
+    "headroomDb": 3,
+    "silencePrefillFrames": 3,
+    "seed": null,
+    "controls": {}
+  },
+  "http": {
+    "baseUrl": "http://127.0.0.1:1919",
+    "tokenEnv": "ZONOS3_ACCESS_TOKEN",
+    "healthTimeoutMs": 750,
+    "requestTimeoutMs": 120000,
+    "request": {}
+  },
+  "cli": {
+    "path": "",
+    "timeoutMs": 120000,
+    "args": []
+  },
+  "playback": {
+    "command": "pw-play",
+    "args": [],
+    "onNewResponse": "interrupt",
+    "onNewRun": "interrupt",
+    "onDisable": "immediate",
+    "onAbort": "interrupt"
+  }
+}

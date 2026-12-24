@@ -1,0 +1,32 @@
+{
+  "name": "pi-zonos3-tts",
+  "version": "0.1.0",
+  "description": "Speak Pi agent responses with a local ZONOS3 server or CLI",
+  "license": "MIT",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "tts",
+    "zonos",
+    "speech"
+  ],
+  "type": "module",
+  "main": "index.ts",
+  "pi": {
+    "extensions": ["./index.ts"],
+    "messages": "read-only"
+  },
+  "scripts": {
+    "test": "node --test --experimental-strip-types test/*.test.ts",
+    "test:live": "node --experimental-strip-types test/live-synthesis.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=1.10.0"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "^22.19.0",
+    "typescript": "^5.9.0"
+  }
+}
